@@ -1,0 +1,197 @@
+/* 明るいグレー基調（KINAさんの標準パレット） */
+:root {
+  --bg: #e8e8e8;
+  --panel: #f7f7f7;
+  --card: #fff;
+  --border: #d0d0d0;
+  --text: #1a1a1a;
+  --muted: #888;
+  --sub: #555;
+  --blue: #4a8ce0;
+  --blue-hover: #3a7bd5;
+  --blue-active: #2d6abf;
+  --green: #28a745;
+  --red: #dc2626;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "メイリオ", "Meiryo", "Yu Gothic UI", sans-serif;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+  height: 640px;
+  overflow: hidden;
+  user-select: none;
+}
+
+input, select, button { font-family: inherit; font-size: 12px; }
+
+.titlebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.appName { font-size: 14px; font-weight: 600; }
+
+.tabs { display: flex; gap: 4px; padding: 10px 12px 0; }
+.tab {
+  border: none;
+  background: #dcdcdc;
+  color: var(--sub);
+  padding: 6px 14px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  cursor: pointer;
+}
+.tab.active { background: var(--panel); color: var(--text); font-weight: 600; }
+
+.body {
+  background: var(--panel);
+  margin: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+  padding: 12px;
+  height: 540px;
+  overflow: hidden;
+}
+
+.page { height: 100%; display: flex; flex-direction: column; gap: 10px; }
+.hidden { display: none !important; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; }
+.row.gap { justify-content: flex-start; }
+.grow { flex: 1; min-width: 0; }
+.k { color: var(--sub); }
+.v { text-align: right; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.mono { font-family: Consolas, "MS Gothic", monospace; user-select: text; }
+.muted { color: var(--muted); }
+.small { font-size: 11px; line-height: 1.6; margin: 0; }
+.error { color: var(--red); margin: 0; font-size: 11px; line-height: 1.6; min-height: 0; }
+.error:empty { display: none; }
+
+.stateLabel { font-weight: 600; font-size: 13px; display: flex; align-items: center; }
+.dot { width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--green); }
+
+a { color: var(--blue); }
+
+input[type="text"], input[type="number"], select {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  background: #fff;
+  color: var(--text);
+  user-select: text;
+}
+input[readonly] { background: var(--panel); }
+#modalKey { background: #fff; }
+input:focus, select:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+.num { width: 64px; text-align: right; }
+.wideNum { width: 80px; }
+
+/* ボタン：文字は左、ショートカットは右（Windowsのメニュー風） */
+.btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--blue);
+  color: #fff;
+  padding: 8px 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.btn:hover { background: var(--blue-hover); }
+.btn:active { background: var(--blue-active); }
+.btn.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); box-shadow: none; font-weight: normal; }
+.btn.secondary:hover { background: #f0f0f0; }
+.btn.danger { color: var(--red); }
+/* シンプル画像サーバーの「起動＝緑／停止＝赤」に合わせた色 */
+.btn.green { background: var(--green); color: #fff; border: none; box-shadow: var(--shadow); font-weight: 600; }
+.btn.green:hover { background: #218838; }
+.btn.red { background: var(--red); color: #fff; border: none; box-shadow: var(--shadow); font-weight: 600; }
+.btn.red:hover { background: #b91c1c; }
+.btn.small { padding: 5px 10px; }
+.btn.wide { width: 100%; }
+.btn .key { font-weight: normal; opacity: 0.75; font-size: 11px; }
+
+.radio, .check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+.list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+.keyItem .name { font-weight: 600; }
+
+.tableCard { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px; }
+.termTable { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.termTable th { text-align: left; color: var(--muted); font-weight: normal; padding: 5px 4px; position: sticky; top: 0; background: #fff; }
+.termTable td { padding: 5px 4px; border-top: 1px solid #eee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.termTable th:nth-child(3), .termTable td:nth-child(3) { width: 84px; }
+.termTable th:nth-child(4), .termTable td:nth-child(4) { width: 28px; text-align: right; }
+.termTable tr.editing td { background: #eef4fc; }
+.termTable tbody tr { cursor: pointer; }
+.termTable tbody tr:hover td { background: #f5f5f5; }
+.delButton { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0 4px; }
+.delButton:hover { color: var(--red); }
+.empty { text-align: center; padding: 20px 0; }
+
+.termForm { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 3px 6px; }
+.termForm label { margin-top: 2px; }
+.termForm input, .termForm select { width: 100%; min-width: 0; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  background: #333;
+  color: #fff;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  box-shadow: var(--shadow);
+  max-width: 400px;
+}
+
+.modalBack {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal {
+  width: 380px;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.2);
+}
+.modalTitle { font-weight: 600; font-size: 13px; margin: 0; }
+.modalText { margin: 0; line-height: 1.6; color: var(--sub); white-space: pre-wrap; }
+
+/* 設定タブは項目が多いので、ウィンドウの大きさは変えずにタブの中だけスクロールする */
+#page-settings { overflow-y: auto; padding-right: 2px; }

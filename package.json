@@ -1,0 +1,62 @@
+{
+  "name": "simple-translate-server",
+  "productName": "シンプル翻訳サーバー",
+  "version": "1.1.1",
+  "description": "PLaMo 3 Translate を自分のPCだけで動かす、LibreTranslate互換のローカル翻訳サーバー",
+  "main": "main.js",
+  "author": "KINA",
+  "license": "MIT",
+  "homepage": "https://github.com/KinaPPP/simple-translate-server",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/core.test.js",
+    "build": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.kinappp.simple-translate-server",
+    "productName": "シンプル翻訳サーバー",
+    "artifactName": "simple-translate-server-setup-${version}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/llama",
+        "to": "llama",
+        "filter": [
+          "llama-server.exe",
+          "llama-server",
+          "*.dll",
+          "LICENSE*",
+          "VERSION.txt"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "シンプル翻訳サーバー"
+    },
+    "publish": null,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    }
+  }
+}

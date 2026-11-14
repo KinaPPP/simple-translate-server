@@ -1,0 +1,10 @@
+node_modules/
+dist/
+# 同梱する llama-server 本体は各自でダウンロードして置く（大きいので含めない）
+bin/llama/*
+!bin/llama/README.txt
+# 同梱した llama-server の版の記録は残す
+!bin/llama/VERSION.txt
+# モデル本体は含めない
+*.gguf
+!test/dummy.gguf

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<title>シンプル翻訳サーバー</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <span class="appName">シンプル翻訳サーバー</span>
+    <span id="version" class="muted"></span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="status" role="tab">状態</button>
+    <button class="tab" data-tab="keys" role="tab">接続アプリ</button>
+    <button class="tab" data-tab="glossary" role="tab">辞書</button>
+    <button class="tab" data-tab="settings" role="tab">設定</button>
+  </nav>
+
+  <main class="body">
+    <!-- 状態 -->
+    <section class="page" id="page-status">
+      <div class="card">
+        <div class="row">
+          <span class="stateLabel"><span id="stateDot" class="dot"></span><span id="stateText"></span></span>
+          <button id="pauseButton" class="btn small red"></button>
+        </div>
+        <div class="row"><span class="k">翻訳エンジン</span><span id="engineText" class="v"></span></div>
+        <div class="row"><span class="k">モデル</span><span id="modelText" class="v ellipsis"></span></div>
+        <div class="row"><span class="k">窓口</span><span id="endpointText" class="v mono"></span></div>
+        <p id="errorText" class="error"></p>
+      </div>
+      <div class="card">
+        <div class="row"><span class="k">今日の翻訳</span><span id="totalText" class="v"></span></div>
+        <div id="byAppList"></div>
+        <div class="row"><span class="k">受付を断った依頼</span><span id="rejectedText" class="v"></span></div>
+        <p class="muted small">件数だけを記録します。原文と訳文はどこにも保存しません。</p>
+      </div>
+      <button id="hideButton" class="btn green wide"><span>画面を閉じる（トレイに常駐）</span><span class="key">Ctrl+W</span></button>
+    </section>
+
+    <!-- 接続アプリ -->
+    <section class="page hidden" id="page-keys">
+      <div id="keyList" class="list"></div>
+      <div class="card">
+        <label class="k" for="keyName">アプリの名前</label>
+        <input id="keyName" type="text" maxlength="40" placeholder="トランス☆ディスコ" />
+      </div>
+      <button id="issueButton" class="btn wide"><span>アプリを追加して合言葉を発行</span><span class="key">Ctrl+N</span></button>
+      <p class="muted small">合言葉は発行したときに一度だけ表示します。アプリごとに分けるので、1つだけ取り消せます。</p>
+    </section>
+
+    <!-- 辞書 -->
+    <section class="page hidden" id="page-glossary">
+      <div class="card tableCard">
+        <table class="termTable">
+          <thead><tr><th>原語</th><th>訳語</th><th>言語</th><th></th></tr></thead>
+          <tbody id="termBody"></tbody>
+        </table>
+        <p id="termEmpty" class="muted small empty">語句はまだありません。</p>
+      </div>
+      <div class="card">
+        <div class="termForm">
+          <label class="k small" for="termSource">原語</label>
+          <label class="k small" for="termSourceLang">原語の言語</label>
+          <input id="termSource" type="text" maxlength="200" placeholder="TEKKEN 8" />
+          <select id="termSourceLang"></select>
+          <label class="k small" for="termTarget">訳語</label>
+          <label class="k small" for="termLang">翻訳先</label>
+          <input id="termTarget" type="text" maxlength="200" placeholder="鉄拳8" />
+          <select id="termLang"></select>
+        </div>
+        <div class="row gap">
+          <button id="termSave" class="btn grow"><span id="termSaveLabel">語句を追加</span><span class="key">Ctrl+N</span></button>
+          <button id="termCancel" class="btn secondary hidden">やめる</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row gap">
+          <select id="ioFormat" class="grow">
+            <option value="tbx">TBX（翻訳ツール共通の形式）</option>
+            <option value="csv">CSV（まとめて作る用）</option>
+            <option value="json">JSON（アプリ間のやり取り用）</option>
+            <option value="md">Markdown（表で読みやすく）</option>
+          </select>
+          <select id="ioMode">
+            <option value="merge">追加</option>
+            <option value="replace">置き換え</option>
+          </select>
+        </div>
+        <div class="row gap">
+          <button id="importButton" class="btn secondary grow"><span>読み込み</span><span class="key">Ctrl+I</span></button>
+          <button id="exportButton" class="btn secondary grow"><span>書き出し</span><span class="key">Ctrl+E</span></button>
+        </div>
+        <p class="muted small">「追加」は同じ語句を上書きし、「置き換え」は今の辞書を消してから読み込みます。原語の言語が「自動」の語句は、TBXに書き出すときに文字の種類から推測します。</p>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section class="page hidden" id="page-settings">
+      <div class="card">
+        <label class="k">モデルファイル（.gguf）</label>
+        <div class="row gap">
+          <input id="modelPath" type="text" class="grow mono" readonly placeholder="plamo-3-translate-2b-Q4_K_M.gguf を選択" />
+          <button id="modelBrowse" class="btn secondary small">参照</button>
+        </div>
+        <p class="muted small"><a href="#" data-link="https://huggingface.co/pfnet/plamo-3-translate-2b-GGUF">モデルの入手（Hugging Face）</a> ／ Built with PLaMo（<a href="#" data-link="https://plamo.preferredai.jp/info/plamo-community-license-ja">ライセンス</a>）</p>
+      </div>
+      <div class="card">
+        <label class="k">翻訳エンジン（llama-server）</label>
+        <label class="radio"><input type="radio" name="llamaMode" value="bundled" /> 同梱のCPU版を使う <span id="bundledState" class="muted small"></span></label>
+        <label class="radio"><input type="radio" name="llamaMode" value="custom" /> 自分で用意したもの（GPU版など）を使う</label>
+        <div class="row gap">
+          <input id="customLlamaPath" type="text" class="grow mono" readonly placeholder="llama-server.exe を選択" />
+          <button id="llamaBrowse" class="btn secondary small">参照</button>
+        </div>
+        <p class="muted small">GPU版（Vulkan・CUDA）は <a href="#" data-link="https://github.com/ggml-org/llama.cpp/releases">llama.cpp のリリースページ</a> から入手できます。</p>
+      </div>
+      <div class="card">
+        <div class="row"><label class="k" for="idleMinutes">使わない時にエンジンを止めるまで</label><span><input id="idleMinutes" type="number" min="1" max="120" class="num" /> 分</span></div>
+        <div class="row"><label class="k" for="port">窓口のポート番号</label><input id="port" type="number" min="1024" max="65535" class="num wideNum" /></div>
+        <label class="check"><input id="autoStart" type="checkbox" /> Windows起動時に開始する</label>
+        <label class="check"><input id="secretGuard" type="checkbox" /> パスワードやトークンらしき文字列を含む依頼を断る</label>
+        <p class="muted small">外部への通信は一切行いません（更新確認も含む）。</p>
+      </div>
+      <div class="card">
+        <div class="row"><span class="k">同梱の llama-server</span><span id="llamaVersion" class="v mono"></span></div>
+        <div class="row"><span class="k">Electron</span><span id="electronVersion" class="v mono"></span></div>
+        <p class="muted small">更新は手動です。ときどき <a href="#" data-link="https://github.com/KinaPPP/simple-translate-server">配布ページ</a> で新しい版がないか確かめてください。</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 合言葉の表示・確認用 -->
+  <div id="modal" class="modalBack hidden">
+    <div class="modal">
+      <p id="modalTitle" class="modalTitle"></p>
+      <p id="modalText" class="modalText"></p>
+      <input id="modalKey" type="text" class="mono hidden" readonly />
+      <div class="row gap">
+        <button id="modalOk" class="btn grow"></button>
+        <button id="modalCancel" class="btn secondary grow">やめる</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
