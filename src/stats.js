@@ -16,6 +16,7 @@ class Stats {
   rollover() {
     if (this.store.data.date !== today()) {
       this.store.data = { date: today(), byApp: {}, rejected: 0 };
+      this.store.markDirty();
     }
     // アプリ名に "constructor" などが来ても表示が崩れないよう、プロトタイプのない入れ物にする
     if (Object.getPrototypeOf(this.store.data.byApp) !== null) {
@@ -26,11 +27,13 @@ class Stats {
   addTranslation(appName, count = 1) {
     this.rollover();
     this.store.data.byApp[appName] = (this.store.data.byApp[appName] || 0) + count;
+    this.store.markDirty();
   }
 
   addRejected() {
     this.rollover();
     this.store.data.rejected += 1;
+    this.store.markDirty();
   }
 
   snapshot() {
@@ -41,7 +44,7 @@ class Stats {
   }
 
   flush() {
-    this.store.save();
+    this.store.saveIfDirty();
   }
 }
 

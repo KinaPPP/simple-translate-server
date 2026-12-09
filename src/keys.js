@@ -34,7 +34,12 @@ class KeyManager {
       lastUsedAt: null,
     };
     this.store.data.push(entry);
-    this.store.save();
+    try {
+      this.store.save();
+    } catch (e) {
+      this.store.data = this.store.data.filter((k) => k !== entry); // 保存できなければ発行しなかったことにする
+      throw e;
+    }
     return { key, entry: { id: entry.id, name: entry.name, last4: entry.last4 } };
   }
 
@@ -53,15 +58,16 @@ class KeyManager {
       // 一致するまでの時間差から推測されないよう、比較時間を一定にする
       if (e.length === h.length && crypto.timingSafeEqual(e, h)) {
         entry.lastUsedAt = Date.now();
+        this.store.markDirty();
         return entry;
       }
     }
     return null;
   }
 
-  // 最終利用時刻は頻繁に変わるので、まとめて保存する
+  // 最終利用時刻は頻繁に変わるので、まとめて保存する（変わったときだけ）
   flush() {
-    this.store.save();
+    this.store.saveIfDirty();
   }
 }
 

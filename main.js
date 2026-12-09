@@ -432,21 +432,82 @@ function registerIpc() {
 
 // ---------- 起動 ----------
 
+// 保存してあるファイルを読み込めなかったとき、どうするかを利用者に選んでもらう。
+// 読めなかったファイルは上書きしないまま（保存を止めたまま）にしておき、
+// 「もう一度読み込む」「新しく始める（元のファイルは別名で残してある）」「終了」から選ぶ。
+// 戻り値：起動を続けてよければ true
+const STORE_LABELS = {
+  "config.json": "設定",
+  "keys.json": "合言葉（接続アプリの登録）",
+  "glossary.json": "用語集",
+  "stats.json": "今日の件数",
+};
+
+function resolveStoreProblems(stores) {
+  for (;;) {
+    const broken = stores.filter((s) => s.locked);
+    if (broken.length === 0) return true;
+    const names = broken.map((s) => `・${STORE_LABELS[s.name] || s.name}`).join("\n");
+    const backups = broken.map((s) => s.backupPath).filter(Boolean);
+    const canStartFresh = broken.every((s) => s.backupPath);
+    const detail = [
+      "Windowsの起動直後などで、ファイルが一時的に開けなかった可能性があります。",
+      "少し待ってから「もう一度読み込む」を押してください。",
+      "",
+      "読み込めなかったもの：",
+      names,
+      "",
+      backups.length
+        ? `元のファイルは、上書きせずに次の名前で残してあります：\n${backups.join("\n")}`
+        : "元のファイルは、まだ上書きしていません。",
+      canStartFresh
+        ? "\n「新しく始める」を選ぶと、空の状態で起動します（合言葉は発行し直しが必要です）。"
+        : "",
+    ].join("\n");
+    const buttons = canStartFresh ? ["もう一度読み込む", "新しく始める", "終了"] : ["もう一度読み込む", "終了"];
+    const index = dialog.showMessageBoxSync({
+      type: "warning",
+      title: "シンプル翻訳サーバー",
+      message: "保存してあるデータを読み込めませんでした",
+      detail,
+      buttons,
+      defaultId: 0,
+      cancelId: buttons.length - 1,
+      noLink: true,
+    });
+    const choice = buttons[index];
+    if (choice === "もう一度読み込む") {
+      broken.forEach((s) => s.reload());
+    } else if (choice === "新しく始める") {
+      broken.forEach((s) => s.startFresh());
+    } else {
+      return false;
+    }
+  }
+}
+
 app.whenReady().then(async () => {
   const dir = app.getPath("userData");
   config = new JsonStore(dir, "config.json", DEFAULT_CONFIG);
+  const keyStore = new JsonStore(dir, "keys.json", []);
+  const glossaryStore = new JsonStore(dir, "glossary.json", []);
+  const statsStore = new JsonStore(dir, "stats.json", {});
+  if (!resolveStoreProblems([config, keyStore, glossaryStore, statsStore])) {
+    app.exit(0);
+    return;
+  }
   config.data = sanitizeLoadedConfig(config.data);
 
   // カメラ・マイク・通知などの権限要求は、すべて断る（この画面には必要ない）
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
-  keys = new KeyManager(new JsonStore(dir, "keys.json", []));
-  glossary = new Glossary(new JsonStore(dir, "glossary.json", []));
-  stats = new Stats(new JsonStore(dir, "stats.json", {}));
+  keys = new KeyManager(keyStore);
+  glossary = new Glossary(glossaryStore);
+  stats = new Stats(statsStore);
   engine = new Engine(engineConfig);
   engine.on("status", pushState);
 
-  // 件数と最終利用時刻は、1分ごとにまとめて保存する
+  // 件数と最終利用時刻は、1分ごとにまとめて保存する（変わったときだけ）
   setInterval(() => {
     keys.flush();
     stats.flush();

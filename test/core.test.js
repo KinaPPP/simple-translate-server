@@ -433,6 +433,73 @@ const post = (body, headers = {}) =>
     assert.deepStrictEqual(Object.keys(r).sort(), ["app", "ok", "paused"]);
   });
 
+  // ---- 保存ファイルを読み込めなかったときに、上書きしない（v1.1.2） ----
+  const sdir = fs.mkdtempSync(path.join(os.tmpdir(), "sts-store-"));
+  const fast = { retries: 2, retryMs: 10 };
+  await check("store：壊れたファイルは保存を止め、別名で残し、元を上書きしない", async () => {
+    const f = path.join(sdir, "keys.json");
+    fs.writeFileSync(f, "{ broken", "utf8");
+    const st = new JsonStore(sdir, "keys.json", [], fast);
+    assert.strictEqual(st.locked, true);
+    assert.ok(st.backupPath && fs.existsSync(st.backupPath));
+    assert.deepStrictEqual(st.data, []);
+    assert.throws(() => st.save(), /STORE_LOCKED/);
+    st.markDirty();
+    st.saveIfDirty();
+    assert.strictEqual(fs.readFileSync(f, "utf8"), "{ broken");
+  });
+  await check("store：形が違う中身（配列のはずがオブジェクト）も読めなかった扱い", async () => {
+    fs.writeFileSync(path.join(sdir, "g.json"), "{}", "utf8");
+    const st = new JsonStore(sdir, "g.json", [], fast);
+    assert.strictEqual(st.locked, true);
+  });
+  await check("store：直ったら「もう一度読み込む」で元の中身に戻る", async () => {
+    const f = path.join(sdir, "k2.json");
+    fs.writeFileSync(f, "oops", "utf8");
+    const st = new JsonStore(sdir, "k2.json", [], fast);
+    assert.strictEqual(st.locked, true);
+    fs.writeFileSync(f, JSON.stringify([{ id: "a" }]), "utf8");
+    assert.strictEqual(st.reload(), true);
+    assert.deepStrictEqual(st.data, [{ id: "a" }]);
+    st.save();
+  });
+  await check("store：「新しく始める」は別名で残せたときだけ", async () => {
+    fs.writeFileSync(path.join(sdir, "k3.json"), "oops", "utf8");
+    const st = new JsonStore(sdir, "k3.json", [], fast);
+    assert.strictEqual(st.startFresh(), true);
+    st.save();
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(sdir, "k3.json"), "utf8")), []);
+    const st2 = new JsonStore(sdir, "k4.json", [], fast);
+    st2.locked = true; // 別名で残せなかった場合を再現
+    st2.backupPath = null;
+    assert.strictEqual(st2.startFresh(), false);
+  });
+  await check("store：初めての起動（ファイル無し）は既定値で始めて保存できる", async () => {
+    const st = new JsonStore(sdir, "new.json", { a: 1 }, fast);
+    assert.strictEqual(st.locked, false);
+    st.save();
+    assert.ok(fs.existsSync(path.join(sdir, "new.json")));
+  });
+  await check("keys：最終利用時刻は変わったときだけ保存する", async () => {
+    const st = new JsonStore(sdir, "k5.json", [], fast);
+    const km = new KeyManager(st);
+    const { key } = km.issue("テスト");
+    const f = path.join(sdir, "k5.json");
+    const t1 = fs.statSync(f).mtimeMs;
+    await new Promise((r) => setTimeout(r, 30));
+    km.flush(); // 変更なし → 保存しない
+    assert.strictEqual(fs.statSync(f).mtimeMs, t1);
+    km.verify(key);
+    km.flush(); // 変更あり → 保存する
+    assert.ok(JSON.parse(fs.readFileSync(f, "utf8"))[0].lastUsedAt);
+  });
+  await check("keys：保存できないときは合言葉を発行しない", async () => {
+    fs.writeFileSync(path.join(sdir, "k6.json"), "oops", "utf8");
+    const km = new KeyManager(new JsonStore(sdir, "k6.json", [], fast));
+    assert.throws(() => km.issue("x"), /STORE_LOCKED/);
+    assert.strictEqual(km.list().length, 0);
+  });
+
   engine.stop();
   server.close();
   console.log(`\n${passed} 件成功${process.exitCode ? "（失敗あり）" : ""}`);

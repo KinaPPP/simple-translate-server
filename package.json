@@ -1,7 +1,7 @@
 {
   "name": "simple-translate-server",
   "productName": "シンプル翻訳サーバー",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "PLaMo 3 Translate を自分のPCだけで動かす、LibreTranslate互換のローカル翻訳サーバー",
   "main": "main.js",
   "author": "KINA",
