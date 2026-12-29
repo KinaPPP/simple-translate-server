@@ -233,6 +233,14 @@ function showWindow() {
 
 function applyAutoStart() {
   if (process.platform !== "win32" && process.platform !== "darwin") return;
+  // 開発版（npm start）では、動いているのは Electron の本体（node_modules の electron.exe）なので、
+  // そのまま登録すると Windows の起動時に Electron の最初の画面だけが開いてしまう。
+  // 開発版では登録せず、以前に登録されてしまったものがあれば取り消す
+  if (!app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: false, args: ["--hidden"] });
+    app.setLoginItemSettings({ openAtLogin: false });
+    return;
+  }
   app.setLoginItemSettings({ openAtLogin: !!config.data.autoStart, args: ["--hidden"] });
 }
 
